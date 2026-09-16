@@ -1,0 +1,8 @@
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    # Preserve protocol field names from the SMB specification.
+    constant_identifier_names: false
+    non_constant_identifier_names: false
+    dangling_library_doc_comments: false

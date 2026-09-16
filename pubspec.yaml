@@ -1,0 +1,23 @@
+name: smb_connect_plus
+description: High-performance native Dart SMB/CIFS client with SMB1, SMB2 and SMB3 support, encrypted sessions and pipelined file transfers.
+version: 0.1.0-dev.1
+repository: https://github.com/photo-ark/smb-connect-plus
+homepage: https://github.com/photo-ark/smb-connect-plus
+issue_tracker: https://github.com/photo-ark/smb-connect-plus/issues
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  asn1lib: ^1.5.2
+  charset: ^2.0.1
+  convert: ^3.1.2
+  crypto: ^3.0.3
+  cryptography: ^2.7.0
+  mutex: ^3.1.0
+  pointycastle: ^4.0.0
+
+dev_dependencies:
+  lints: ^3.0.0
+  test: ^1.24.0

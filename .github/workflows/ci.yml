@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.3.4', stable]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
+        with:
+          sdk: ${{ matrix.sdk }}
+      - run: dart pub get
+      - name: Check formatting with stable Dart
+        if: matrix.sdk == 'stable'
+        run: dart format --output=none --set-exit-if-changed lib test benchmark
+      - run: dart analyze
+      - run: dart test
+      - run: dart run benchmark/smb_benchmark.dart --fake
+
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dialect: SMB210
+            encryption: 'off'
+          - dialect: SMB311
+            encryption: 'off'
+          - dialect: SMB311
+            encryption: required
+    env:
+      SMB_ENCRYPTION: ${{ matrix.encryption }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: docker compose -f docker-compose.integration.yml up -d
+      - name: Wait for SMB
+        run: |
+          python3 - <<'PYWAIT'
+          import socket, time
+          for attempt in range(40):
+              try:
+                  with socket.create_connection(('127.0.0.1', 445), 1):
+                      break
+              except OSError:
+                  if attempt == 39: raise
+                  time.sleep(1)
+          PYWAIT
+      - name: Round trip with required signing and selected encryption
+        env:
+          SMB_INTEGRATION: '1'
+          SMB_DIALECT: ${{ matrix.dialect }}
+        run: dart test test/smb_integration_test.dart
+      - if: always()
+        run: docker compose -f docker-compose.integration.yml down -v
